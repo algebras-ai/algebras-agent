@@ -64,6 +64,8 @@ Fluency was measured during translation, as `project.json`'s `fluency` setting s
 
 Every score here is a **self-check** of the agent's own translation, not an independent QA measurement — say so wherever you report it.
 
+Any `check_fluency`/`check_fluency_batch` call this phase does make passes `projectId` (`project.json`'s `project_id`), so the score is recorded in this project.
+
 Read the log for the rows/languages in scope and branch on the setting:
 
 **`none`** — report fluency as "not measured (project setting)". Nothing else to do here.

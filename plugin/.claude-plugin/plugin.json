@@ -1,7 +1,7 @@
 {
   "name": "algebras-agent",
   "description": "AI translation workflow — automated QA and fluency scoring via Algebras",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "author": {
     "name": "Algebras",
     "email": "support@algebras.ai"
