@@ -110,11 +110,11 @@ Most agents only load MCP servers at startup. If the `algebras` tools still aren
 
 ## Step 3 — Load the workflow
 
-The workflow is the file `<RAW>/CLAUDE.md` plus the files it points to. Read them directly from the raw URLs — you don't need to copy them into the user's project. If the project already has them (e.g. after the installer or the plugin's setup ran), use the local copies.
+The workflow is the file `<RAW>/WORKFLOW.md` plus the files it points to. Read them directly from the raw URLs — you don't need to copy them into the user's project. If the project already has them (e.g. after the installer or the plugin's setup ran), use the local copies.
 
 | File | What it is |
 |---|---|
-| `<RAW>/CLAUDE.md` | The workflow overview and standing rules. Follow it for the whole run. |
+| `<RAW>/WORKFLOW.md` | The workflow overview and standing rules. Follow it for the whole run. |
 | `<RAW>/PROJECT_TYPES.md` | The `games`, `edtech`, `fintech`, `saas` and `general` flows. |
 | `<RAW>/CONTEXT_REQUIREMENTS.md` | Client context sections, the fact model, and which facts each target language forces. |
 | `<RAW>/skills/onboard/SKILL.md` | Phase 1: discover files, context and existing translations, ask the fluency setting, write `project.json`, import the strings and context into the Algebras platform project. |

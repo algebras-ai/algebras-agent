@@ -22,7 +22,7 @@ python -m algebras_capture validate examples/browser-demo.checkpoints.yaml
 python -m algebras_capture run examples/browser-demo.checkpoints.yaml --out runs/demo
 python -m algebras_capture link runs/demo --strings strings.json
 python -m algebras_capture stability runs/demo runs/demo-2
-node upload-screenshots.mjs --manifest runs/demo/manifest.json --project <projectId>
+node ../tools/upload-screenshots.mjs --manifest runs/demo/manifest.json --project <projectId>
 ```
 
 - `run` launches or attaches to the target, plays each checkpoint's steps,

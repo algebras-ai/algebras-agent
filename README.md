@@ -8,7 +8,7 @@ Works with Claude Code, Cursor, Codex, Windsurf, GitHub Copilot, or any agent th
 > 1. Read the API key from `ALGEBRAS_API_KEY` (environment or `.env`).
 > 2. Connect the MCP server `https://platform.algebras.ai/api/mcp` with header `x-api-key: <key>`.
 > 3. Use the `Project type:` flow from [`plugin/PROJECT_TYPES.md`](plugin/PROJECT_TYPES.md) (`games`, `edtech`, `fintech`, `saas`, or `general`).
-> 4. Run the workflow in [`plugin/CLAUDE.md`](plugin/CLAUDE.md): onboard → glossary → translate → qa.
+> 4. Run the workflow in [`plugin/WORKFLOW.md`](plugin/WORKFLOW.md): onboard → glossary → translate → qa.
 
 ---
 
@@ -77,7 +77,7 @@ Put any brief, style guide, character list, glossary, or screenshots in the proj
 
 ### Working with the platform
 
-The platform project stays in step with your repo. Context, context files, screenshots, draft translations and fluency scores are stored there, and people review them on the project page. When a session starts, and once an hour if you agreed during setup, the agent polls for what they changed and the `sync` skill writes approved text back into your files. Your repo's parser does the writing; if a file has uncommitted changes, the agent asks first. The agent works through the Algebras MCP tools and API; it gives you a link to the project page for review and never drives a browser unless you ask it to.
+The platform project stays in step with your repo. Context, context files, screenshots, draft translations and fluency scores are stored there, and people review them on the project page. When a session starts and before each translation batch, the agent polls for what they changed and the `sync` skill writes approved text back into your files. Your repo's parser does the writing; if a file has uncommitted changes, the agent asks first. The agent works through the Algebras MCP tools and API; it gives you a link to the project page for review and never drives a browser unless you ask it to.
 
 ## Install
 
@@ -92,7 +92,7 @@ claude plugin marketplace add algebras-ai/algebras-agent
 claude plugin install algebras-agent@algebras-agent
 ```
 
-Then start an interactive session and run the setup skill — it gives you a link to get the API key, copies workflow files into your project, and saves the key to `.env`:
+Claude Code asks for your Algebras API key when the plugin is enabled (create one at https://platform.algebras.ai/translation/agent). The key is stored in the plugin's settings, never in your project. Then start an interactive session and run the setup skill — it copies workflow files into your project and checks the connection:
 
 ```
 claude
@@ -102,12 +102,7 @@ claude
 /algebras-agent:setup
 ```
 
-The MCP server connects automatically once the plugin has your API key (declared in `plugin.json`). If you need to reconfigure the key later:
-
-```
-/plugin configure algebras-agent
-/reload-plugins
-```
+The MCP server connects automatically once the plugin has your API key (declared in `plugin.json`). To change the key later, run `/plugin`, open **algebras-agent** and edit its settings, then `/reload-plugins`.
 
 ### Codex
 
@@ -136,7 +131,7 @@ Restart Codex when prompted. You can verify the Algebras MCP server from:
 /mcp
 ```
 
-The plugin does not start the MCP server until setup saves your Algebras API key. If `/mcp` shows an unauthenticated `algebras` startup error from an earlier install, remove the old plugin install or delete the stale `algebras` MCP entry, run `$setup`, and restart Codex.
+The Codex plugin doesn't hold your API key. If `/mcp` doesn't list `algebras`, `$setup` tells you how to connect it: run the installer below with `--agent codex`, or add the `[mcp_servers.algebras]` block from [AGENTS.md](AGENTS.md) to `~/.codex/config.toml` with your key.
 
 ### Cursor / Windsurf / Codex fallback
 
@@ -176,17 +171,21 @@ The agent onboards your project, builds a glossary, translates, and runs QA, ask
 
 | File | Purpose |
 |------|---------|
-| `CLAUDE.md` | Workflow for Claude Code and Claude Desktop |
-| `AGENTS.md` | Workflow for OpenAI Codex / Agents |
-| `.cursorrules` | Workflow for Cursor |
-| `.windsurfrules` | Workflow for Windsurf |
+| `plugin/WORKFLOW.md` | Workflow for Claude Code and Claude Desktop (copied into projects as `CLAUDE.md`) |
+| `workflow/AGENTS.md` | Workflow for OpenAI Codex / Agents |
+| `workflow/.cursorrules` | Workflow for Cursor |
+| `workflow/.windsurfrules` | Workflow for Windsurf |
 | `.github/copilot-instructions.md` | Workflow for GitHub Copilot |
 | `PROJECT_TYPES.md` | The `games`, `edtech`, `fintech`, `saas` and `general` flows |
 | `CONTEXT_REQUIREMENTS.md` | Client context the agent expects, the fact model, and which facts each target language forces |
 | `COMMON_MISTAKES.md` | Error taxonomy from real-world LQA |
 | `skills/<phase>/SKILL.md` | The phases: `onboard`, `glossary`, `translate`, `qa`, plus optional `glossary-dedupe` |
-| `reports/run-report.mjs` | Checks a run from the agent's logs: translation memory reuse, recorded translations, glossary compliance before and after the final pass (copied to `tools/` by setup) |
-| `reports/context-readback.mjs` | Compares the local context files with what the platform project holds after an import: facts, statuses and sources (copied to `tools/` by setup) |
+| `tools/run-report.mjs` | Checks a run from the agent's logs: translation memory reuse, recorded translations, glossary compliance before and after the final pass |
+| `tools/context-readback.mjs` | Compares the local context files with what the platform project holds after an import: facts, statuses and sources |
+| `tools/platform-sync.mjs`, `tools/upload-*.mjs` | Platform polling and context-file/screenshot uploads for setups outside the Claude Code plugin (they read `ALGEBRAS_API_KEY` from the environment or `.env`) |
+| `capture/` | Screenshot capture (Python) |
+
+`plugin/` is the Claude Code / Codex plugin. It holds only Markdown, JSON and the icon: no scripts and no hooks. `install.sh` copies the scripts from `tools/` into a project's `tools/`.
 
 [`AGENTS.md`](AGENTS.md) at the repository root is the entry point for agents that follow this repo's URL without installing anything.
 

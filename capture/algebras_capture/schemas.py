@@ -1,4 +1,4 @@
-"""Load and apply the JSON Schemas that live next to the package (plugin/capture/*.schema.json)."""
+"""Load and apply the JSON Schemas that live next to the package (capture/*.schema.json)."""
 
 from __future__ import annotations
 

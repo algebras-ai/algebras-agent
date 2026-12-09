@@ -2,8 +2,18 @@
 set -euo pipefail
 
 PLATFORM_URL="https://platform.algebras.ai"
-GITHUB_RAW="https://raw.githubusercontent.com/algebras-ai/algebras-agent/main/plugin"
-WORKFLOW_FILES=(CLAUDE.md AGENTS.md .cursorrules .windsurfrules COMMON_MISTAKES.md PROJECT_TYPES.md CONTEXT_REQUIREMENTS.md CONTEXT_SCHEMA.md)
+GITHUB_RAW="https://raw.githubusercontent.com/algebras-ai/algebras-agent/main"
+# <path in the repo>:<path in the project>
+WORKFLOW_FILES=(
+  plugin/WORKFLOW.md:CLAUDE.md
+  workflow/AGENTS.md:AGENTS.md
+  workflow/.cursorrules:.cursorrules
+  workflow/.windsurfrules:.windsurfrules
+  plugin/COMMON_MISTAKES.md:COMMON_MISTAKES.md
+  plugin/PROJECT_TYPES.md:PROJECT_TYPES.md
+  plugin/CONTEXT_REQUIREMENTS.md:CONTEXT_REQUIREMENTS.md
+  plugin/CONTEXT_SCHEMA.md:CONTEXT_SCHEMA.md
+)
 PHASE_SKILLS=(onboard glossary glossary-dedupe translate qa sync)
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
@@ -57,11 +67,13 @@ echo "Detected agent: $agent"
 
 echo ""
 echo "Downloading workflow files..."
-for file in "${WORKFLOW_FILES[@]}"; do
+for entry in "${WORKFLOW_FILES[@]}"; do
+  source_path="${entry%%:*}"
+  file="${entry#*:}"
   if [[ -f "$file" ]]; then
     echo "  Skipped: $file (already exists)"
   else
-    curl -fsSL "$GITHUB_RAW/$file" -o "$file"
+    curl -fsSL "$GITHUB_RAW/$source_path" -o "$file"
     echo "  Copied:  $file"
   fi
 done
@@ -71,17 +83,17 @@ for phase in "${PHASE_SKILLS[@]}"; do
     echo "  Skipped: $file (already exists)"
   else
     mkdir -p "skills/$phase"
-    curl -fsSL "$GITHUB_RAW/$file" -o "$file"
+    curl -fsSL "$GITHUB_RAW/plugin/$file" -o "$file"
     echo "  Copied:  $file"
   fi
 done
 mkdir -p tools
-for script in reports/run-report.mjs reports/context-readback.mjs sync/platform-sync.mjs sync/upload-context-files.mjs capture/upload-screenshots.mjs; do
-  target="tools/$(basename "$script")"
+for script in run-report.mjs context-readback.mjs platform-sync.mjs upload-context-files.mjs upload-screenshots.mjs; do
+  target="tools/$script"
   if [[ -f "$target" ]]; then
     echo "  Skipped: $target (already exists)"
   else
-    curl -fsSL "$GITHUB_RAW/$script" -o "$target"
+    curl -fsSL "$GITHUB_RAW/tools/$script" -o "$target"
     echo "  Copied:  $target"
   fi
 done

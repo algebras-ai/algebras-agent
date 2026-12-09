@@ -45,7 +45,11 @@ fi
 # ── B. Download workflow files ────────────────────────────────────────────────
 
 echo "::group::Downloading workflow files"
-for f in CLAUDE.md AGENTS.md COMMON_MISTAKES.md PROJECT_TYPES.md CONTEXT_REQUIREMENTS.md; do
+curl -fsSL "$GITHUB_RAW/WORKFLOW.md" -o CLAUDE.md
+echo "  Downloaded CLAUDE.md"
+curl -fsSL "${GITHUB_RAW%/plugin}/workflow/AGENTS.md" -o AGENTS.md
+echo "  Downloaded AGENTS.md"
+for f in COMMON_MISTAKES.md PROJECT_TYPES.md CONTEXT_REQUIREMENTS.md; do
   curl -fsSL "$GITHUB_RAW/$f" -o "$f"
   echo "  Downloaded $f"
 done
