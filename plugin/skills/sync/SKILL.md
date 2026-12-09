@@ -1,16 +1,35 @@
 ---
 name: sync
-description: Apply what people changed in the Algebras platform UI to this project — approved and edited translations go into the repo's files, context changes and new reference files are taken in. Use when the session reports platform changes, when the user asks to sync with the platform, and before starting a new batch if `.algebras/sync/inbox.json` has news.
-allowed-tools: ["Bash(node tools/platform-sync.mjs:*)", "Bash(git status:*)", "Bash(git diff:*)", Read, Write, Edit, Glob, Grep, mcp__algebras__list_translations, mcp__algebras__list_context_changes, mcp__algebras__get_project_context, mcp__algebras__list_strings, mcp__algebras__get_string_context, mcp__algebras__list_context_files, mcp__algebras__read_context_file, mcp__algebras__list_screenshots, mcp__algebras__get_screenshot]
+description: Apply what people changed in the Algebras platform UI to this project — polls the platform through the MCP tools, then approved and edited translations go into the repo's files, context changes and new reference files are taken in. Use at the start of a session on a project that has a project_id, before starting a new batch, and when the user asks to sync with the platform.
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # Sync with the platform
 
-People review and edit this project in the Algebras platform. `platform-sync.mjs` polls for that once an hour and when a session starts, and collects it in `.algebras/sync/inbox.json`. This skill applies it. The platform is the source of truth; the repo's files follow it.
+People review and edit this project in the Algebras platform. This skill finds what they changed since the last sync, collects it in `.algebras/sync/inbox.json`, and applies it. The platform is the source of truth; the repo's files follow it.
 
-## 1. Read the inbox
+Run it at the start of every session (once `project.json` has a `project_id`), before each translation batch, and whenever the user asks to sync.
 
-Run `node tools/platform-sync.mjs` for a fresh poll (if `tools/platform-sync.mjs` is missing, copy it from the plugin's `sync/` folder), then read `.algebras/sync/inbox.json`:
+## 1. Poll, then read the inbox
+
+Poll through the `algebras` MCP tools. The bookkeeping lives in `.algebras/sync/` (create it, with a `.algebras/.gitignore` containing `*`, if missing); write its files with your file tool.
+
+`.algebras/sync/state.json` is `{"contextVersion", "since", "files": {<id>: <sha256>}, "screenshots": [<id>]}`.
+
+1. Note the current time (UTC, ISO 8601) as `startedAt`.
+2. `list_context_files` → the files; `list_screenshots` → every page of screenshots.
+3. **No `state.json` yet** (first sync on this machine): `get_project_context` for the current `contextVersion`, write `state.json` with it, `since: startedAt`, the files' `id → sha256` and the screenshot ids, write an empty inbox, and stop here — what happened before the first sync isn't news.
+4. **Context.** `list_context_changes` with `sinceVersion` = `state.contextVersion`, following `nextCursor` until it is null. Keep only changes whose `actor.type` is `USER`, as `{at: createdAt, by: actor.userName, recordType, externalKey, fields: [each change's path joined with "."]}`. Keep the last `contextVersion` returned.
+5. **Translations.** For each of the project's target languages, `list_translations` with `changedSince: state.since`, every page. Classify each row; skip rows that match none (the agent's own drafts):
+   - `approved` — `approved.reviewedBy.userId` is set and `approved.reviewedAt` ≥ `since`.
+   - `draft` — otherwise, `draft.author.userId` is set and `draft.createdAt` ≥ `since`.
+   - `rejected` — otherwise, there is no draft, `rejectedCount` > 0, and the approved text (if any) is older than `since`.
+
+   Each entry is `{kind, externalKey, language, sourceText, approvedText, draftText}`.
+6. **Files and screenshots.** Against `state.files`: a file whose `author.type` is `USER` is *added* if its id is new, *changed* if its sha256 differs; count ids that disappeared as removed. New screenshots are those with an id not in `state.screenshots` and an `externalKey` starting with `upload#`.
+7. Merge into `inbox.json` (keep what's there; a newer entry for the same language and `externalKey` replaces the older one), then write `state.json` with the new `contextVersion`, `since: startedAt`, the current files and screenshot ids. Write the state last, so an interrupted poll is repeated next time.
+
+A project set up outside the plugin may have `tools/platform-sync.mjs`, which does the same poll from a script (`node tools/platform-sync.mjs`); either way the inbox looks the same:
 
 - `translations[]`: `{kind, externalKey, language, sourceText, approvedText, draftText}`. `kind` is `approved` (a person approved or edited it), `draft` (a person saved a draft) or `rejected` (a person rejected the draft).
 - `context[]`: `{at, by, recordType, externalKey, fields}`, context changes made by people.
@@ -49,4 +68,4 @@ Read the changed records (`get_project_context`, `get_string_context`). If this 
 
 ## 5. Finish
 
-Tell the user, per language: translations written, drafts waiting, strings that need a new translation, context changes taken in, and anything you need them to decide. For drafts waiting, give the link to review them: `<platform>/translation/projects/<project_id>?lang=<target>` (`<platform>` is `ALGEBRAS_PLATFORM_URL`, or `project.json`'s `mcp_url` without `/api/mcp`). Then run `node tools/platform-sync.mjs --ack`, which empties the inbox. Run it only after everything above is applied, so an interrupted sync stays in the inbox.
+Tell the user, per language: translations written, drafts waiting, strings that need a new translation, context changes taken in, and anything you need them to decide. For drafts waiting, give the link to review them: `<platform>/translation/projects/<project_id>?lang=<target>` (`<platform>` is `project.json`'s `mcp_url` without `/api/mcp`, by default `https://platform.algebras.ai`). Then empty the inbox: write `{"polledAt": null, "surfacedAt": null, "translations": [], "context": [], "files": {"added": [], "changed": [], "removedCount": 0}, "newScreenshots": 0}` to `.algebras/sync/inbox.json` (or run `node tools/platform-sync.mjs --ack` if the project has it). Do it only after everything above is applied, so an interrupted sync stays in the inbox.

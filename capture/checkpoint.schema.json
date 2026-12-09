@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/algebras-ai/algebras-agent/plugin/capture/checkpoint.schema.json",
+  "$id": "https://github.com/algebras-ai/algebras-agent/capture/checkpoint.schema.json",
   "title": "Algebras capture checkpoint spec",
   "description": "How to reach each screen of a playable build and what it should show. Written by hand or from a short manual playthrough; run unattended by `python -m algebras_capture run`.",
   "type": "object",

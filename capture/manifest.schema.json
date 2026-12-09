@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/algebras-ai/algebras-agent/plugin/capture/manifest.schema.json",
+  "$id": "https://github.com/algebras-ai/algebras-agent/capture/manifest.schema.json",
   "title": "Algebras screenshot capture manifest",
   "description": "One capture run: the screenshots it produced and the source strings linked to each. Source of truth for the platform importer (T0 Screenshot / ScreenshotString). Version 1.",
   "type": "object",

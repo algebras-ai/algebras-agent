@@ -1,7 +1,7 @@
 ---
 name: glossary
 description: Phase 2 of the Algebras translation workflow (Glossary Bootstrap) — extract candidate terms, research established translations, and create a validated glossary on the Algebras platform. Requires a completed project.json from the onboard phase.
-allowed-tools: [mcp__algebras__import_project, Read, Write, Edit, Glob, Grep, WebSearch, mcp__algebras__list_glossaries, mcp__algebras__create_glossary, mcp__algebras__get_glossary, mcp__algebras__create_glossary_term, mcp__algebras__bulk_create_glossary_terms, mcp__algebras__list_glossary_terms, mcp__algebras__list_glossary_term_types, mcp__algebras__create_glossary_term_type, mcp__algebras__set_glossary_term_status]
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # Phase 2 — Glossary Bootstrap
