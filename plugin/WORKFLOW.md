@@ -37,7 +37,7 @@ In a git repository, the work lands on its own branch (`algebras/localize-<YYYYM
 
 ### File safety
 
-- Always use a parser to read and write translation files — never edit with text manipulation tools (sed, awk, string replace).
+- Always use a parser to read and write translation files — never edit them as plain text with search and replace.
 - Write only to the requested target field/column and row range.
 - Report data row numbers as 1-based excluding headers.
 

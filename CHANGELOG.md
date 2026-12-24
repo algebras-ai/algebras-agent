@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.7 (Codex plugin 1.0.5)
+
+- The plugin's text has no shell commands, command options, variables or names
+  of settings and agent files; the skills say the same steps in plain words.
+- `qa` 4.4 proofreads one language at a time in the same session. It no longer
+  starts separate reviewer agents.
+
 ## 0.0.6 (Codex plugin 1.0.4)
 
 - `setup` only checks the connection. It no longer copies `CLAUDE.md`, the
