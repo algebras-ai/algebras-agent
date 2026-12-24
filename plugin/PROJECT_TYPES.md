@@ -30,7 +30,7 @@ These apply to every flow.
 
 ## `games`
 
-- **Scan first (onboard 1.1):** UI string tables, quest/dialogue data, item and ability databases, achievements, credits, engine localization files (Unity `.asset`/CSV string tables, Unreal `.po`/`.archive`, Godot `.csv`/`.po`, Ren'Py, Ink/Yarn scripts).
+- **Scan first (onboard 1.1):** UI string tables, quest/dialogue data, item and ability databases, achievements, credits, engine localization files (Unity `.asset`/CSV string tables, Unreal `.po`/`.archive`, Godot `.csv`/`.po`, Ren'Py, Ink and similar dialogue files).
 - **Context sections (onboard 1.2b):** glossary, tone of voice, social graph, universe and screenshots are needed; history and other files are used when present. Typical files: game design document, lore bible, character sheets, world/faction notes, style guide, screenshots of menus and HUD.
 - **Context pack:**
 

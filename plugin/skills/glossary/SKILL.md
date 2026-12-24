@@ -10,7 +10,7 @@ Glossaries are not local files. They are a resource on the Algebras platform, cr
 
 ## Workflow files
 
-Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}`, which is two folders above this skill's own folder. Outside the plugin they are in the project root, where `WORKFLOW.md` is named `CLAUDE.md` or `AGENTS.md`. Don't copy them into the project.
+Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in its root folder, which is two folders above this skill's own folder. Outside the plugin they are in the project root, and the text of `WORKFLOW.md` is already loaded as the project's instructions. Don't copy them into the project.
 
 ## Prerequisites
 

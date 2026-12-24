@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Phase 4 of the Algebras translation workflow (QA Review) — local QA with the project flow's checks, full-corpus terminology consistency, reading the fluency scores captured during translation (context-free baseline and/or context-aware decisions, no new calls), reviewer-agent proofreading, and the context report. Requires at least one batch already translated and written to disk.
+description: Phase 4 of the Algebras translation workflow (QA Review) — local QA with the project flow's checks, full-corpus terminology consistency, reading the fluency scores captured during translation (context-free baseline and/or context-aware decisions, no new calls), a read-only proofreading pass, and the context report. Requires at least one batch already translated and written to disk.
 allowed-tools: [Read, Glob, Grep]
 ---
 
@@ -8,7 +8,7 @@ allowed-tools: [Read, Glob, Grep]
 
 ## Workflow files
 
-Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}`, which is two folders above this skill's own folder. Outside the plugin they are in the project root, where `WORKFLOW.md` is named `CLAUDE.md` or `AGENTS.md`. Don't copy them into the project.
+Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in its root folder, which is two folders above this skill's own folder. Outside the plugin they are in the project root, and the text of `WORKFLOW.md` is already loaded as the project's instructions. Don't copy them into the project.
 
 ## Prerequisites
 
@@ -46,11 +46,9 @@ Treat every row-level finding as an issue to fix, clarify with the user, or expl
 
 Run the full-corpus pass of the same tool used in the `translate` skill's 3.4:
 
-```
-tools/check_term_consistency.<ext> --scope full
-```
+`tools/check_term_consistency.<ext>`, with the scope `full`.
 
-If this tool doesn't exist yet, generate it before the first batch (ideally at the same time as 3.4's first run). It must be generic and format-agnostic, built on top of the Phase 1 parser, and support both `--scope full` and `--scope batch`:
+If this tool doesn't exist yet, generate it before the first batch (ideally at the same time as 3.4's first run). It must be generic and format-agnostic, built on top of the Phase 1 parser, and support both scopes, `full` and `batch`:
 
 - **Method A — exact-duplicate source check**: group all segments by identical source text across all files/languages. Any group where the same exact source text has 2+ distinct target renderings is a confirmed inconsistency — this check has effectively no false positives.
 - **Method B — term-embedding check**: for every candidate term that also appears as a standalone segment somewhere (source text == the term exactly), treat that segment's target as the canonical rendering. Every other segment whose source text contains the term as a whole word should have a target that contains the canonical rendering (tolerant of inflection/word order). Mismatches are a heuristic signal for human review, not a hard fact — expect more false positives on short, polysemous single words than on multi-word proper nouns/ability names.
@@ -112,15 +110,15 @@ Contradictory wins over series, series over isolated.
 
 Regenerate `fluency_report.csv` in the project root from the full `tools/fluency_scores.jsonl` — the translate skill maintains this file incrementally per batch, but regenerating it here ensures it reflects the final state, including `decision`, `decision_reason` and `revised_after_scoring`. Same columns as defined in the translate skill's 3.3b.
 
-## 4.4 Reviewer agent (multi-agent proofreading)
+## 4.4 Proofreading pass
 
-For large files or full coverage passes, dispatch a read-only reviewer agent per language (or language group). Provide it:
+For large files or full coverage passes, proofread the translations yourself, one language at a time, as a separate read-only pass. Re-read the source and target from the files instead of relying on what you remember from translating. Have at hand:
 - File path, row range, source field, and target language field
 - All available context columns (`Comment`, `Speaker`, `Addressee`, `Dialogue Trigger`, etc.)
 - The confirmed facts for those rows from the platform context, and which rows are tagged `agent-choice` or `provisional`
 - The active glossary
 
-Reviewer agents must not edit files. They report findings in this format:
+Don't edit files during this pass. Report findings in this format:
 
 | file | lang | data_row | String ID | source | current_target | issue_type | severity | confidence | suggested_target | rationale |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -131,7 +129,7 @@ Reviewer agents must not edit files. They report findings in this format:
 
 Include in the approval table: high-confidence `definite_fix` findings, repeated pattern fixes, QA failures, `needs_user_decision` items. Reject: purely subjective rewrites, suggestions that break tags/placeholders/numbers, suggestions that ignore context columns.
 
-Apply only user-approved edits, and record each edited string (the `translate` skill's 3.3a): `origin: "machine"` when the wording came from you or a reviewer agent, `origin: "manual"` when it is the user's own wording (that records it as approved). Re-run 4.1's local QA and 4.2's consistency checks on the edited rows — not fluency; an edited string keeps its original scores rather than getting new ones. Set `"revised_after_scoring": true` on its `tools/fluency_scores.jsonl` line and regenerate `fluency_report.csv`. Report results.
+Apply only user-approved edits, and record each edited string (the `translate` skill's 3.3a): `origin: "machine"` when the wording came from you, `origin: "manual"` when it is the user's own wording (that records it as approved). Re-run 4.1's local QA and 4.2's consistency checks on the edited rows — not fluency; an edited string keeps its original scores rather than getting new ones. Set `"revised_after_scoring": true` on its `tools/fluency_scores.jsonl` line and regenerate `fluency_report.csv`. Report results.
 
 ## 4.5 Final report
 
@@ -179,9 +177,9 @@ Translation memory reuses only approved translations, and every string written t
 
 When the user is done with this run (no more batches to translate now), and the work is on a git branch (see the `translate` skill's 3.0; skip this step when running non-interactively in CI — the action commits itself):
 
-1. Show `git status` and propose a commit containing the translated files, `project.json`, `fluency_report.csv` and `client_questions.md`. The context itself is on the platform project; leave `context_pack.json` and `context_facts.jsonl` (onboard's import input) out unless the user wants them committed. Leave `tools/` and the logs under it (`fluency_scores.jsonl`, `consistency_findings.jsonl`, `context_cache.json`, other caches) out unless the user wants them committed. Confirm with the user before committing.
+1. Show the user which files changed and propose a commit containing the translated files, `project.json`, `fluency_report.csv` and `client_questions.md`. The context itself is on the platform project; leave `context_pack.json` and `context_facts.jsonl` (onboard's import input) out unless the user wants them committed. Leave `tools/` and the logs under it (`fluency_scores.jsonl`, `consistency_findings.jsonl`, `context_cache.json`, other caches) out unless the user wants them committed. Confirm with the user before committing.
 2. Commit with a descriptive message, e.g. `Localize <project name>: <languages> via Algebras`.
-3. Tell the user the branch name and how to review it — `git diff <base branch>...HEAD`, or push the branch and open a pull request. **Never push or open a pull request unless the user asks.**
+3. Tell the user the branch name and how to review it: compare it with the base branch, or push it and open a pull request. **Never push or open a pull request unless the user asks.**
 
 ## Next
 

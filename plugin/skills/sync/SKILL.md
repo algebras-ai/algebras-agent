@@ -12,7 +12,7 @@ Run it at the start of every session (once `project.json` has a `project_id`), b
 
 ## Workflow files
 
-Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}`, which is two folders above this skill's own folder. Outside the plugin they are in the project root, where `WORKFLOW.md` is named `CLAUDE.md` or `AGENTS.md`. Don't copy them into the project.
+Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in its root folder, which is two folders above this skill's own folder. Outside the plugin they are in the project root, and the text of `WORKFLOW.md` is already loaded as the project's instructions. Don't copy them into the project.
 
 ## 1. Poll, then read the inbox
 
@@ -54,7 +54,7 @@ An `externalKey` is `<file>#<id>`, so it names the file and the row. Use the pro
 
 Before writing:
 
-- Run `git status` on the translation files. If a file has uncommitted changes, show the user the strings that would be overwritten (the file's text next to the platform's) and ask, for that file only. Files with no uncommitted changes are updated without asking.
+- Check git for uncommitted changes in the translation files. If a file has uncommitted changes, show the user the strings that would be overwritten (the file's text next to the platform's) and ask, for that file only. Files with no uncommitted changes are updated without asking.
 - Don't record what you write back with `record_translations`: the platform already has it, and a machine draft would replace a person's.
 - `project.json`'s `files` is `[]`: there are no files to write. Report the changes and go on.
 

@@ -45,7 +45,7 @@ Reference taxonomy of recurring translation errors. Use this when reviewing tran
 
 **Example:** `7.62` → `7.63`
 
-**QA rule:** Preserve numbers, decimals, IDs, variables, markup, and placeholders exactly. Run `numeric_qa.py` on every batch.
+**QA rule:** Preserve numbers, decimals, IDs, variables, markup, and placeholders exactly. Check numbers on every batch.
 
 ---
 
@@ -107,4 +107,4 @@ Reference taxonomy of recurring translation errors. Use this when reviewing tran
 - `Need more…` → `Il m'en faut plus...` (fr)
 - `Found him yet?` → `¿Ya has encontrado a Marlowe?` (es_ES)
 
-**QA rule:** Run `length_qa.py` on every batch. Review length-expanded short strings for subtitle fit, timing, and readability. Prefer concise natural equivalents when the source is a short reaction or bark.
+**QA rule:** Check text length on every batch. Review length-expanded short strings for subtitle fit, timing, and readability. Prefer concise natural equivalents when the source is a short reaction or bark.

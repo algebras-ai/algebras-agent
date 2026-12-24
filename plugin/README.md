@@ -2,13 +2,9 @@
 
 Localize a project with [Algebras](https://platform.algebras.ai): the agent finds the translation files, collects context, builds a glossary with you, translates through the Algebras MCP server, and checks the result for terminology and fluency.
 
-## Install
+## Getting started
 
-```
-/plugin install algebras-agent --marketplace algebras-ai/algebras-agent
-```
-
-Create an API key at https://platform.algebras.ai/translation/agent and enter it when Claude Code asks for it. Then open your project, run `/algebras-agent:setup`, and say "Translate this project."
+Add the plugin from the Claude plugin directory. Create an API key at https://platform.algebras.ai/translation/agent and enter it when Claude Code asks for it. Then open your project, run `/algebras-agent:setup`, and say "Translate this project."
 
 ## Skills
 
@@ -21,7 +17,7 @@ Create an API key at https://platform.algebras.ai/translation/agent and enter it
 
 ## What it runs, sends and stores
 
-- **In the plugin:** only instructions in Markdown and two JSON manifests. It has no hooks and no scripts.
+- **In the plugin:** only instructions in Markdown and two JSON manifests. It has no program code, and nothing in it runs on its own.
 - **In your project:** Claude writes small helper tools for your file formats, such as a parser, into `tools/` and runs them there. It also writes `project.json`, reports and logs. It doesn't push or open a pull request unless you ask.
 - **Sent to Algebras** (`platform.algebras.ai`, nowhere else): your source strings and translations, the glossary, context facts, fluency scores, and the reference files and screenshots you agree to. Before the first send, Claude lists the strings, context, files and screenshots and waits for your yes; you can leave files out.
 - **How files are sent:** short text files through the Algebras MCP server. Screenshots, PDF, DOCX and long files don't fit in an MCP call, so Claude uploads them over HTTPS to a link from the MCP server that is valid for 15 minutes. It checks that the link is on `platform.algebras.ai` first, and your API key isn't used for it. The files are there so translators can see the screens and references a string belongs to.
