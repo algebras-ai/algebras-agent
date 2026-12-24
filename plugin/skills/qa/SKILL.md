@@ -6,6 +6,10 @@ allowed-tools: [Read, Glob, Grep]
 
 # Phase 4 — QA Review
 
+## Workflow files
+
+Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}`, which is two folders above this skill's own folder. Outside the plugin they are in the project root, where `WORKFLOW.md` is named `CLAUDE.md` or `AGENTS.md`. Don't copy them into the project.
+
 ## Prerequisites
 
 - Requires at least one batch already translated and written to the target file(s) (Phase 3, step 3.3) for the language/rows in scope — this phase has nothing to check against otherwise. If nothing has been translated yet: invoke the `translate` skill (`algebras-agent:translate`) first, or read `skills/translate/SKILL.md` if skill invocation isn't available in this session.

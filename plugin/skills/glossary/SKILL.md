@@ -8,6 +8,10 @@ allowed-tools: [Read, Glob, Grep]
 
 Glossaries are not local files. They are a resource on the Algebras platform, created and populated through the `algebras` MCP server's glossary tools, and referenced from translation calls by `glossaryId`. This phase's job is to get a `glossary_id` into `project.json` and confirmed terms into that glossary — never to write a glossary file to disk.
 
+## Workflow files
+
+Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}`, which is two folders above this skill's own folder. Outside the plugin they are in the project root, where `WORKFLOW.md` is named `CLAUDE.md` or `AGENTS.md`. Don't copy them into the project.
+
 ## Prerequisites
 
 - Requires a complete `project.json` (Phase 1 output) — `source_lang`, `target_langs`, `files`, `source_field`, and `target_fields` must all be populated with real values, not placeholders.

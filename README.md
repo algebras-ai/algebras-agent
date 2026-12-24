@@ -77,7 +77,7 @@ Put any brief, style guide, character list, glossary, or screenshots in the proj
 
 ### Working with the platform
 
-The platform project stays in step with your repo. Context, context files, screenshots, draft translations and fluency scores are stored there, and people review them on the project page. When a session starts and before each translation batch, the agent polls for what they changed and the `sync` skill writes approved text back into your files. Your repo's parser does the writing; if a file has uncommitted changes, the agent asks first. The agent works through the Algebras MCP tools and API; it gives you a link to the project page for review and never drives a browser unless you ask it to.
+The platform project stays in step with your repo. Context, context files, screenshots, draft translations and fluency scores are stored there, and people review them on the project page. When a session starts and before each translation batch, the agent polls for what they changed and the `sync` skill writes approved text back into your files. Your repo's parser does the writing; if a file has uncommitted changes, the agent asks first. Before the first send, the agent lists what it will send, including files and screenshots, and waits for your yes. The agent works through the Algebras MCP tools and API; it gives you a link to the project page for review and never drives a browser unless you ask it to.
 
 ## Install
 
@@ -92,7 +92,7 @@ claude plugin marketplace add algebras-ai/algebras-agent
 claude plugin install algebras-agent@algebras-agent
 ```
 
-Claude Code asks for your Algebras API key when the plugin is enabled (create one at https://platform.algebras.ai/translation/agent). The key is stored in the plugin's settings, never in your project. Then start an interactive session and run the setup skill — it copies workflow files into your project and checks the connection:
+Claude Code asks for your Algebras API key when the plugin is enabled (create one at https://platform.algebras.ai/translation/agent). The key is stored in the plugin's settings, never in your project. Then start an interactive session and run the setup skill, which checks the connection:
 
 ```
 claude
@@ -131,7 +131,14 @@ Restart Codex when prompted. You can verify the Algebras MCP server from:
 /mcp
 ```
 
-The Codex plugin doesn't hold your API key. If `/mcp` doesn't list `algebras`, add the `[mcp_servers.algebras]` block that `$setup` shows (also in [AGENTS.md](AGENTS.md)) to `~/.codex/config.toml` with your key, or run the installer below with `--agent codex`.
+The Codex plugin doesn't hold your API key. If `/mcp` doesn't list `algebras`, create a key at https://platform.algebras.ai/translation/agent and add this block to `~/.codex/config.toml`, or run the installer below with `--agent codex`:
+
+```toml
+[mcp_servers.algebras]
+url = "https://platform.algebras.ai/api/mcp"
+enabled = true
+http_headers = { "x-api-key" = "YOUR_API_KEY" }
+```
 
 ### Cursor / Windsurf / Codex fallback
 
@@ -171,7 +178,7 @@ The agent onboards your project, builds a glossary, translates, and runs QA, ask
 
 | File | Purpose |
 |------|---------|
-| `plugin/WORKFLOW.md` | Workflow for Claude Code and Claude Desktop (copied into projects as `CLAUDE.md`) |
+| `plugin/WORKFLOW.md` | Workflow for Claude Code and Claude Desktop (the installer copies it into projects as `CLAUDE.md`) |
 | `workflow/AGENTS.md` | Workflow for OpenAI Codex / Agents |
 | `workflow/.cursorrules` | Workflow for Cursor |
 | `workflow/.windsurfrules` | Workflow for Windsurf |

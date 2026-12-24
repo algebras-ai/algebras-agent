@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.0.6 (Codex plugin 1.0.4)
+
+- `setup` only checks the connection. It no longer copies `CLAUDE.md`, the
+  workflow files or the skills into the project; each skill reads them from the
+  plugin. Copies made by earlier versions stay, and can be deleted.
+- `onboard` shows the strings, context, files and screenshots it will send to
+  Algebras and waits for a yes. A `Platform upload: all` or
+  `Platform upload: strings` line in the prompt answers up front; the GitHub
+  Action sends `all`, as before.
+- Short text files are saved with the `save_context_file` MCP tool. Other files
+  go to an upload link, only on `platform.algebras.ai`. The upload step no
+  longer works with a self-hosted platform.
+- The shipped `CONTEXT_SCHEMA.md` is the reference for context fields.
+- The Codex MCP config block moved from `setup` to the repository's README.
+
 ## 0.0.5 (Codex plugin 1.0.3)
 
 - The plugin folder has no images: the icon is removed, and the workflow text
