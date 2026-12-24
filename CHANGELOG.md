@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.5 (Codex plugin 1.0.3)
+
+- The plugin folder has no images: the icon is removed, and the workflow text
+  no longer names example image files.
+
 ## 0.0.4 (Codex plugin 1.0.2)
 
 - The skills no longer download anything. `onboard` reads the flow and context

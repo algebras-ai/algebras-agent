@@ -21,7 +21,7 @@ Create an API key at https://platform.algebras.ai/translation/agent and enter it
 
 ## What it runs, sends and stores
 
-- **In the plugin:** only instructions in Markdown, two JSON manifests and an icon. It has no hooks and no scripts.
+- **In the plugin:** only instructions in Markdown and two JSON manifests. It has no hooks and no scripts.
 - **In your project:** Claude writes small helper tools for your file formats, such as a parser, into `tools/` and runs them there. It also writes `project.json`, reports and logs. It doesn't push or open a pull request unless you ask.
 - **Sent to Algebras** (`platform.algebras.ai`): your source strings and translations, the glossary, context facts, fluency scores, and the reference files and screenshots found in your project. Claude asks first about files that look private.
 - **Web search:** Claude searches the web for the product's official pages and for established translations of terms.
