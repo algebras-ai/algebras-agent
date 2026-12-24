@@ -141,13 +141,15 @@ Do not start Phase 2 until the user confirms or corrects this summary.
 
 ## Phase 2 — Glossary Bootstrap
 
-Glossaries are not local files. They live on the Algebras platform, managed through the `algebras` MCP server's glossary tools (`list_glossaries`, `create_glossary`, `get_glossary`, `create_glossary_term`, `bulk_create_glossary_terms`, `update_glossary_term`, `delete_glossary_term`, `list_glossary_terms`), and referenced from translation calls by `glossaryId`.
+Glossaries are not local files. They live on the Algebras platform, managed through the `algebras` MCP server's glossary tools (`list_glossaries`, `create_glossary`, `get_glossary`, `create_glossary_term`, `bulk_create_glossary_terms`, `update_glossary_term`, `delete_glossary_term`, `list_glossary_terms`, `set_glossary_term_status`, `list_glossary_term_types`, `create_glossary_term_type`), and referenced from translation calls by `glossaryId`.
 
 ### 2.1 Check glossary state
 
 If `project.json`'s `glossary_id` is already set, call `get_glossary` with it and use that as the current state. If it's `null`: call `list_glossaries` first to avoid creating a duplicate for a project that already has one, otherwise call `create_glossary` with a name derived from the project and `languages` set to `source_lang` plus every `target_langs` entry. Write the returned `id` into `project.json`'s `glossary_id` right away.
 
-If `project.json`'s `context_files.glossary` lists client glossary files, propose their terms for import in the 2.4 table (before extracted candidates), and create only the rows the user accepts (2.5). Record grammatical gender, and a second approved form ("also approved: …"), inside the definition text — the platform has no separate fields for them.
+If `project.json`'s `context_files.glossary` lists client glossary files, propose their terms for import in the 2.4 table (before extracted candidates), and create only the rows the user accepts (2.5). Record grammatical gender in that language's `gender` (`masculine`, `feminine`, `neuter`, `common` or `none`), and other approved forms in its `variants` as `{ "gender": ..., "term": ... }` (`gender: "none"` for a form that isn't gendered, such as a synonym).
+
+Call `list_glossary_term_types` once and keep the keys it returns: the built-in types (`character`, `item`, `location`, `mechanic`, `ui_label`, `other`) plus the organization's own. Every term gets one of these keys as its `type`; a `character` needs a gender in each gendered target language. If no key fits, propose a new type in the 2.4 table (a lowercase snake_case `key` and a `name`) and create it with `create_glossary_term_type` only after the user accepts it; otherwise use `other`.
 
 ### 2.2 Extract candidate terms
 
@@ -168,25 +170,44 @@ For each candidate term, use web search to find whether an official or widely-us
 
 - Search: `"<term>" translation <target language>` and `"<term>" <target language> official localization`
 - Prefer: publisher/vendor official localizations → widely-adopted community translations → professional dictionaries
-- If multiple translations coexist, pick the most authoritative one to propose — the platform's glossary schema has no separate "variants" slot.
+- If multiple translations coexist, pick the most authoritative one to propose. An alternative that is also correct (an established synonym, or a gendered form) goes into that language's `variants`; one that is merely in use doesn't.
 - If a translation is known to be misleading, don't create a term for it — there's no `forbidden` concept on the platform; just flag the risk for the QA phase instead.
 
 ### 2.4 Confirm with user
 
 Present your proposals before creating anything. For terms where you're uncertain (confidence = low), flag them explicitly:
 
-> | # | Source term | Definition | [de] | [fr] | Confidence |
-> |---|---|---|---|---|---|
-> | 1 | Dragon Stone | Rare magical artifact | Drachenstein | Pierre du Dragon | high |
-> | 2 | Blink | Teleport dash ability | Blinken? | ? | low — please advise |
+> | # | Source term | Type | Case | Definition | [de] | [fr] | Confidence |
+> |---|---|---|---|---|---|---|---|
+> | 1 | Dragon Stone | item | capitals | Rare magical artifact | Drachenstein (m.) | Pierre du Dragon (f.); also: Pierre de Dragon | high |
+> | 2 | Blink | mechanic | ignore | Teleport dash ability | Blinken? | ? | low — please advise |
 >
 > **Actions**: Accept all / Edit a row (reply with row number + correction) / Skip a term / Add a term
 
-Do not create a glossary term until the user accepts it. Terms with low confidence must be resolved before translation starts. If the user rejects a suggestion, record the correct form and the reason.
+Show the grammatical gender for each rendering in a gendered language, and the variants after it. `Case` is `caseSensitivity` from 2.5. Do not create a glossary term until the user accepts it. Terms with low confidence must be resolved before translation starts. If the user rejects a suggestion, record the correct form and the reason.
 
 ### 2.5 Create the terms
 
-Each accepted row becomes one glossary term with one `definitions[]` entry per language (`language`, `term` = the rendering in that language, `definition` = a short language-neutral gloss reused across languages, `caseSensitivity` = `ignore` for ordinary words, `capitals` for names and abbreviations, decided from the term text and never from its type). Push accepted rows from this session in one `bulk_create_glossary_terms` call against `glossary_id` (or `create_glossary_term` for a single term added mid-translation). Check the response for partial failures and surface them to the user — the platform enforces the schema on write, so there's no separate local validation step.
+Each accepted row becomes one glossary term with a `type` (a key from 2.1) and one `definitions[]` entry per language (`language`, `term` = the rendering in that language, `definition` = a short language-neutral gloss reused across languages, `caseSensitivity` = `ignore` for ordinary words, `capitals` for names and abbreviations, decided from the term text and never from its type, `gender` for a language with grammatical gender, `variants` for its other approved forms). Push accepted rows from this session in one `bulk_create_glossary_terms` call against `glossary_id` (or `create_glossary_term` for a single term; terms found while translating wait for 3.5). An unknown `type` key fails the whole bulk call. Check the response for partial failures and surface them to the user — the platform enforces the schema on write, so there's no separate local validation step. A new term starts as a `candidate`; 2.6 approves it.
+
+### 2.6 Approve the terms
+
+Translation and QA use approved terms only, so a term has no effect until it is approved. A term's status covers all its languages: `candidate`, `approved` or `not_a_term`.
+
+Call `list_glossary_terms` with `status: "candidate"` and read every page (`limit` up to 100) before changing any status, since a status change shifts the later pages. This covers the terms just created and candidates left from earlier sessions or from 3.5. Show them as a table:
+
+> | # | Source term | Type | [de] | [fr] | Created |
+> |---|---|---|---|---|---|
+> | 1 | Dragon Stone | item | Drachenstein (m.) | Pierre du Dragon (f.); also: Pierre de Dragon | this session |
+> | 2 | Flight Dart | mechanic | Flugpfeil (m.) | Fléchette de vol (f.) | 3.5 |
+>
+> **Actions**: Approve all / Approve rows (list the numbers) / Mark a row not a term / Keep as candidate
+
+Never approve a term the user hasn't approved in this table, and don't offer a low-confidence term until it's resolved. For each row the user approves, call `set_glossary_term_status` with `glossaryId`, the term's `termId` and `status: "approved"`; for a row they reject, `status: "not_a_term"`. A row they keep as a candidate needs no call. The user can also approve terms on the glossary page in the Algebras platform UI.
+
+Editing an approved term's texts, gender or variants with `update_glossary_term` (e.g. adding a variant) moves it back to `candidate`; changing only its `type` or `caseSensitivity` doesn't. After the user confirms the edit, approve it again with `set_glossary_term_status`.
+
+Report how many terms are approved and how many are still candidates. Candidates left at this point are `glossary-candidate`s in Phase 3: consistency hints, never locks.
 
 ---
 
@@ -212,7 +233,7 @@ Only send segments that don't have a translation yet. Segments already translate
 
 Per cluster (strings sharing a speaker pair, screen, glossary entry or template), find what the target language forces that the source leaves undecided.
 
-**Freeze gate first:** a source matching an existing glossary card uses the approved form (counted HIT/MISS later); a **term-only** source (only glossary spans) stops here and gets no context-aware fluency call; a repeating label without a card is a `glossary-candidate` (not a lock); a one-off non-compositional sentence stays in the sentence; a bare word without a card (`Potato`, `Flight`) has an `open` sense, and a short homograph that isn't term-only is UNSURE.
+**Freeze gate first:** a source matching an approved glossary term uses the approved form (counted HIT/MISS later); a **term-only** source (only approved glossary spans) stops here and gets no context-aware fluency call; a repeating label without an approved term, or with a term that is still a candidate, is a `glossary-candidate` (not a lock); a one-off non-compositional sentence stays in the sentence; a bare word without an approved term (`Potato`, `Flight`) has an `open` sense, and a short homograph that isn't term-only is UNSURE.
 
 **Three questions** on the rest: (1) **referent** — what a pronoun, `you`, a status or a missing object points at; (2) **forced form** — gender, number, case, what a placeholder is (name, count, inflecting noun), the address form (one choice per file or speaker pair); (3) **UI role** — label, button or description (noun, imperative or infinitive for the cluster).
 
@@ -234,7 +255,11 @@ Pass `contexts` (per text, aligned by index) on steps 1 and 3: useful row column
 
 **Apply glossary terms exactly (step 3).** For source terms not yet in the glossary:
 1. Search the web for established translations before coining your own.
-2. If a reliable translation exists, create it immediately via `create_glossary_term` (see Phase 2's 2.5) rather than waiting until end of batch.
+2. If a reliable translation exists, don't create a glossary term mid-batch. Append it to the local candidate list `tools/glossary_candidates.jsonl` (one line per term and language; add the string id to `string_ids` if the line exists), and pass it in `contexts` for later strings in the session so they render it the same way. A candidate is a consistency hint, never a lock. 3.5 pushes the list once, after all batches.
+
+   ```json
+   {"term": "Flight Dart", "translation": "Flugpfeil", "sourceLang": "en", "targetLang": "de", "evidence": "<quoted line>", "source_url": "https://...", "string_ids": ["12", "40"], "status": "local", "termId": null}
+   ```
 3. If you're unsure, flag the term and ask the user before translating.
 
 The API doesn't know your project's markup conventions unless you tell it — after step 3's response, verify yourself: all tags `<...>`, placeholders `{...}`, variables, numbers, and markup preserved exactly; speaker intent, addressee, register, intensity and `resolved` facts matched. Use `prompt` to steer a chunk (e.g. "preserve all `{placeholder}` tokens exactly") and re-translate via `translate_text` (with `glossaryId`, no `fluency`) rather than hand-editing the API's output.
@@ -251,7 +276,7 @@ Verify the exact edited cells by parsing the file again after writing.
 
 After the batch is written, score the written text with its neighbors and approved choices:
 
-1. **Terminology, counted locally** — never by a model. Save the glossary (`list_glossary_terms`) to `tools/glossary_terms.json` and, per string, mark each glossary entry found in the source HIT (approved form in the target; record the span), MISS, or UNSURE (short homograph, not term-only, not capitalized mid-sentence). Match a stem plus ≤4 suffix letters (Russian and similar), ≤3 (German); `*` is any suffix; "also approved: …" is a second approved form; a multiword term hits when all stems are within 3 tokens, any order. **Term-only** strings get no call.
+1. **Terminology, counted locally** — never by a model. Save the glossary (`list_glossary_terms`, every page) to `tools/glossary_terms.json`, keeping each term's `status` and each definition's `gender`, `variants` and `caseSensitivity`, and, per string, mark each **approved** glossary term found in the source HIT (approved form in the target; record the span), MISS, or UNSURE (short homograph, not term-only, not capitalized mid-sentence). Match a stem plus ≤4 suffix letters (Russian and similar), ≤3 (German); `*` is any suffix; each `variants[].term` of the target definition is another approved form, and so is an "also approved: …" note in the definition text of an older term; a multiword term hits when all stems are within 3 tokens, any order. **Term-only** strings get no call.
 2. **Neighbor window** — same file and language, already translated, ≤8 strings: shared glossary entry 3, shared head noun (NP ≤4 tokens) 3, same placeholder skeleton + leading token 2, shared capitalized entity 2, same template class 1; keep weight ≥2, about 600 source tokens; fallback up to 4 strings within ±2 in file order. A one-string file gets no call (`fluency_ctx: null`).
 3. **`context` text** (≤6,000 characters) — locks are only HIT spans and `resolved` facts, with short evidence; never `agent-choice`, `provisional`, `glossary-candidate`, UNSURE, MISS or unresolved facts. Never include hit counts, scores, decision reasons or another translator's text:
    ```
@@ -268,6 +293,10 @@ Generate a reusable `tools/fluency_ctx.py` (built on the parser; generic) for st
 
 **Fluency log.** One line per string in `tools/fluency_scores.jsonl`: `{"id", "file", "sourceLang", "targetLang", "sourceText", "fluency": {value, idiomatic, collocational, discourse, pragmatic, calque, issue_type, severity, problematic_phrase, suggested_fix, main_issue} | null, "fluency_ctx": {same shape} | null, "terms": {"hit": [], "miss": [], "unsure": []}, "term_only", "ctx_neighbors": []}` — a mode not in the setting is `null` (never 0); a mode that ran but was skipped (long text, no neighbors) is `null` plus `fluency_skipped`/`fluency_ctx_skipped` with the reason. Phase 4 adds `decision`, `decision_reason`, `revised_after_scoring`. Mirror it in `fluency_report.csv`: `id,source_lang,target_lang,source_text,fluency_score,idiomatic,collocational,discourse,pragmatic,calque,issue_type,severity,problematic_phrase,suggested_fix,main_issue,fluency_ctx_score,ctx_issue_type,ctx_severity,ctx_problematic_phrase,ctx_suggested_fix,term_hits,term_misses,decision,decision_reason,revised_after_scoring` (the JSONL wins if they differ).
 
+### 3.5 Push new glossary terms
+
+Run once, after the last batch of the session. Show the `status: "local"` lines of `tools/glossary_candidates.jsonl` as a table (term, translation, language, evidence, strings). Create the rows the user accepts as glossary terms (term shape in 2.5; one term per source term, with all its languages), and mark each line `pushed` with the returned `termId`; mark rejected rows `rejected`. Pushed terms start as candidates, so run 2.6's approval table on them and approve only the rows the user approves there. Approved terms count from the next batch or session; this session's written strings stay as they are.
+
 ---
 
 ## Phase 4 — QA Review
@@ -275,7 +304,7 @@ Generate a reusable `tools/fluency_ctx.py` (built on the parser; generic) for st
 ### 4.1 Local QA
 
 After each translation batch, run all available tools in `tools/`. Common checks:
-- **Glossary terminology** — terms used correctly; fetch current terms via the `list_glossary_terms` MCP tool against `project.json`'s `glossary_id` (the glossary is a platform record, not a local file) and match against each term's per-language `definitions[].term`
+- **Glossary terminology** — terms used correctly; fetch the approved terms via the `list_glossary_terms` MCP tool (`status: "approved"`, every page) against `project.json`'s `glossary_id` (the glossary is a platform record, not a local file) and match against each term's per-language `definitions[].term` and `variants[].term`
 - **Length expansion** — text length within safe bounds
 - **Numeric preservation** — all numbers match source
 - **Mixed-language / source leakage** — no untranslated segments: call the `detect_languages_batch` MCP tool per target language with `items` of `{id, text: <target>, sourceText: <source>, isUiText}` (≤500 per call; `isUiText` is true for labels, buttons and menus, left out when unknown) and `keepTerms` (the `keep` list, character names, and glossary terms whose target equals the source). `untranslated` is a finding to fix or accept; `unsure` and `skipped` are listed for review, not failures; count `kept_term` separately. Log each result in `tools/untranslated_check.jsonl`
@@ -302,7 +331,7 @@ For large files or full coverage passes, dispatch a read-only reviewer agent per
 - File path, row range, source field, and target language field
 - All available context columns (`Comment`, `Speaker`, `Addressee`, `Dialogue Trigger`, etc.)
 - The rows' `resolved` facts from `context_facts.jsonl`, and which rows are tagged `agent-choice` or `provisional`
-- The active glossary
+- The approved glossary terms
 
 Reviewer agents must not edit files. They report findings in this format:
 
@@ -325,6 +354,7 @@ After each batch:
 - Untranslated check per target language: untranslated (fixed / accepted / open), unsure, kept-term and other skipped counts
 - Fluency self-check per the setting: "not measured (project setting)" for `none`; the context-free baseline (min, mean, any below 6) labeled as pre-glossary; for the context-aware score, a table `string id | fluency2 | fluencyScore-ctx | decision | reason` for flagged strings, counts per decision, and the document notes; terminology HIT/MISS/UNSURE counts; strings tagged `agent-choice`/`provisional` (not locks); unscored and "revised after scoring" strings
 - Context: coverage per section, screenshot coverage, open facts per language, and the top client questions (pointer to `client_questions.md`)
+- Glossary: terms approved, terms still `candidate`, and new terms kept local (`tools/glossary_candidates.jsonl`)
 - Edits applied
 - Remaining issues for user review
 
@@ -344,7 +374,10 @@ When the user is done with this run and the work is on a git branch (3.0; skip i
 
 ### Glossary
 
-- Glossaries live on the Algebras platform, not as local files. Create, read, update, and delete terms through the `algebras` MCP server's glossary tools (`create_glossary_term`, `list_glossary_terms`, `update_glossary_term`, `delete_glossary_term`, etc.), and keep the working glossary's id in `project.json`'s `glossary_id`.
+- Glossaries live on the Algebras platform, not as local files. Create, read, update, and delete terms through the `algebras` MCP server's glossary tools (`create_glossary_term`, `list_glossary_terms`, `update_glossary_term`, `delete_glossary_term`, `set_glossary_term_status`, etc.), and keep the working glossary's id in `project.json`'s `glossary_id`.
+- New terms are candidates, and editing an approved term's texts, gender or variants makes it a candidate again. Approve a term with `set_glossary_term_status` only after the user approves it in a table in chat (2.6). Translation and QA use approved terms only, and only approved terms are locks.
+- Terms found while translating go to a local candidate list and are pushed once, after all batches (3.5).
+- Record grammatical gender in a definition's `gender` and other approved forms in its `variants`.
 - Add valid inflected forms as their own term definitions when QA flags a correct translation.
 - Never rebuild the glossary from scratch unless the user explicitly asks — update or delete individual terms instead.
 
