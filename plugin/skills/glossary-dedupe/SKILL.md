@@ -8,6 +8,10 @@ allowed-tools: [Read, Glob, Grep]
 
 This still matters with an API-backed glossary: the platform does not enforce uniqueness on term text (`GlossaryTermDefinition` is keyed by `termId` + `language`, not by the term string), so exact and near-duplicate terms, and conflicting canonical translations, can and do accumulate across sessions exactly like they would in a local file.
 
+## Workflow files
+
+Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}`, which is two folders above this skill's own folder. Outside the plugin they are in the project root, where `WORKFLOW.md` is named `CLAUDE.md` or `AGENTS.md`. Don't copy them into the project.
+
 ## Prerequisites
 
 - Requires an existing glossary with content (Phase 2 output) — `project.json`'s `glossary_id` must be set. If no glossary exists yet, there's nothing to deduplicate — invoke the `glossary` skill (`algebras-agent:glossary`) first, or read `skills/glossary/SKILL.md` if skill invocation isn't available in this session.

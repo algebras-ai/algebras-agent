@@ -1,6 +1,6 @@
 {
   "name": "algebras-agent",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "AI translation workflow with automated QA and fluency scoring via Algebras.",
   "author": {
     "name": "Algebras",
@@ -15,7 +15,7 @@
   "interface": {
     "displayName": "Algebras Agent",
     "shortDescription": "Translation workflows with QA and fluency scoring.",
-    "longDescription": "Install the Algebras translation workflow in Codex, copy reusable agent instructions into a localization project, and connect Codex to Algebras MCP tools for fluency QA.",
+    "longDescription": "Run the Algebras translation workflow in Codex: collect context, build a glossary, translate and check fluency with the Algebras MCP tools.",
     "developerName": "Algebras",
     "category": "Productivity",
     "capabilities": ["Read", "Write"],

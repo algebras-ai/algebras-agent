@@ -8,6 +8,10 @@ allowed-tools: [Read, Glob, Grep]
 
 The agent is format-agnostic. Do not assume any particular file extension, column structure, or glossary format. Generate tools and config on demand as you learn the project.
 
+## Workflow files
+
+Read `WORKFLOW.md` first if you haven't in this session: it has the rules every phase follows. It and the other files this skill names (`PROJECT_TYPES.md`, `CONTEXT_REQUIREMENTS.md`, `CONTEXT_SCHEMA.md`, `COMMON_MISTAKES.md`, `skills/<phase>/SKILL.md`) ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}`, which is two folders above this skill's own folder. Outside the plugin they are in the project root, where `WORKFLOW.md` is named `CLAUDE.md` or `AGENTS.md`. Don't copy them into the project.
+
 ## Prerequisites
 
 - None — this is the entry point of the four-phase pipeline (**Onboard → Glossary → Translate → QA**).
@@ -22,7 +26,7 @@ The agent is format-agnostic. Do not assume any particular file extension, colum
 
 Check whether the user declared a project type — e.g. `Project type: saas` or "Use the games flow" in their prompt. Valid types: `games`, `edtech`, `fintech`, `saas`, `general`. If none was declared, don't ask: 1.2a infers it from the strings, falling back to `general`.
 
-Read `PROJECT_TYPES.md` and `CONTEXT_REQUIREMENTS.md` and use the type's flow for the rest of the pipeline. They are in the project root, next to this workflow's `CLAUDE.md`/`AGENTS.md`; if they aren't there, read the copies that ship with the plugin, in `${CLAUDE_PLUGIN_ROOT}` or two folders above this skill's own folder. If you can't find either file in any of these places, stop and ask the user to run the `setup` skill (`algebras-agent:setup`). The flow is used like this:
+Read `PROJECT_TYPES.md` and `CONTEXT_REQUIREMENTS.md` and use the type's flow for the rest of the pipeline. "Workflow files" above says where they are. If you can't find them there, stop and tell the user the plugin's files are missing and that reinstalling the plugin restores them. The flow is used like this:
 - It tells 1.1 which files to scan first, and 1.2b which context sections, facts and questions matter.
 - It seeds `domain` in 1.3 (`games` → `game`, `edtech` → `edtech`, `fintech` → `fintech`, `saas` → `software`; `general` → derive it in 1.2). With a declared type, don't ask the user about the domain — only flag it in 1.5 if the files clearly contradict the declared type.
 
@@ -66,7 +70,7 @@ Status is `present`, `partial`, `missing`, or `not needed for this content type`
 
 The platform project is where context lives (`CONTEXT_REQUIREMENTS.md`, "Where context lives"). The files this step writes are the input for the import in 1.6: they let the intake run and be tested locally before anything is sent.
 
-**Prefill as much as the project answers.** `CONTEXT_SCHEMA.md` lists every field of the project's context and of a string's context, and where each value usually is; `get_context_schema` returns the same structure from the platform. Go through it field by field, not only the facts a target language forces: the platform, the translation and the people reviewing all read these records. Structure in the file is evidence: a column, a key prefix, a sheet name or the order of the strings gives `contentType`, `screen`, `section`, `previousKey`, and placeholders can be listed from the source text itself. Work through the "Prefill checklist" there before 1.6, and say in 1.5 what stayed empty and why.
+**Prefill as much as the project answers.** `CONTEXT_SCHEMA.md` lists every field of the project's context and of a string's context, and where each value usually is; use the fields as that file defines them. Go through it field by field, not only the facts a target language forces: the platform, the translation and the people reviewing all read these records. Structure in the file is evidence: a column, a key prefix, a sheet name or the order of the strings gives `contentType`, `screen`, `section`, `previousKey`, and placeholders can be listed from the source text itself. Work through the "Prefill checklist" there before 1.6, and say in 1.5 what stayed empty and why.
 
 **Context pack.** Write `context_pack.json` in the project root from cited sources only, using the fields the flow lists under "Context pack" (characters and formality matrix for `games`; audience and quiz item roles for `edtech`; audience, locked statuses and legally locked ids for `fintech`; one address form, feature names and limits for `saas`). A formality cell the source marks as a client decision is `null`, not a default. Don't invent entries.
 
@@ -182,6 +186,18 @@ Name parsers `tools/parse_<format>.<ext>`. **Generate tools on demand, not ahead
 
 ## 1.6 Sync to platform
 
+**Ask before anything is sent.** Before the first call that sends project content to the platform, and before any upload, show the user what will be sent and wait for a yes:
+
+> To translate this project I'll send the following to your Algebras project on platform.algebras.ai:
+> - Strings: [N source strings from `<files>`], and their existing translations when a check compares them
+> - Context: [N facts, characters, style notes and client questions I collected]
+> - Context files to upload: [every path with its size, or "none"]
+> - Screenshots to upload: [every path, or "none"]
+>
+> Your team can see them there. OK to send all of it, or should I leave some files out?
+
+Leave files that look private and aren't translation context (credentials, contracts, personal data) out of the list, and say that you did. Send only what the user agreed to. If they agree to the strings but not to the files, do 1.6 and skip 1.6b. If they don't agree to the strings, stop: translation runs on the platform. Ask again only for files that weren't in the list. The user's prompt can answer up front: `Platform upload: all` agrees to the strings, context, context files and screenshots, `Platform upload: strings` to the strings and context only. A run where nobody can answer and the prompt has no such line sends the strings and context it was started to translate, and uploads no files.
+
 Import the project into the Algebras platform, which holds its context from now on. Map the files from 1.2b by the tables in `CONTEXT_REQUIREMENTS.md` ("How a status is stored on the platform", "Where each fact goes"):
 
 - **Project:** `name`, `sourceLang`, `targetLangs` and `type` from `project.json` (`type` is `project_type` upper-cased: `games` → `GAMES`, `edtech` → `EDTECH`, `fintech` → `FINTECH`, `saas` → `SAAS`, `general` → `GENERAL`), and `glossaryId` if `glossary_id` is already set.
@@ -202,12 +218,16 @@ Then read it back: save `get_project_context`'s result and every page of `list_s
 
 ## 1.6b Store the context files and screenshots
 
-The platform keeps the client's reference files and screenshots too, so the team sees them and later sessions don't depend on this machine. Files don't fit in a tool call: get an upload link with `create_upload_link` (`projectId`, `kind`) and send the files to it in an HTTP POST request with a `multipart/form-data` body. The link is valid for 15 minutes and for any number of requests; ask for a new one when it expires. Never print it in the chat or write it to a file: anyone holding it can upload to the project until it expires. The API key isn't involved.
+The platform keeps the client's reference files and screenshots too, so the team sees them and later sessions don't depend on this machine. Send only the files the user agreed to in 1.6.
+
+**Short text files** (Markdown, TXT, CSV, JSON and the like, up to about 20,000 characters): save each with the `save_context_file` tool (`projectId`, `name`, `text`), with its complete text unchanged. If the server has no such tool, use the upload link.
+
+**Everything else** (screenshots, PDF, DOCX, longer text files) doesn't fit in a tool call: get an upload link with `create_upload_link` (`projectId`, `kind`) and send the files to it in an HTTP POST request with a `multipart/form-data` body. Before you send anything, check that the link starts with `https://platform.algebras.ai/`. If it doesn't, send nothing and tell the user. The link is valid for 15 minutes and for any number of requests; ask for a new one when it expires. Never print it in the chat or write it to a file: anyone holding it can upload to the project until it expires. The API key isn't involved.
 
 If the `algebras` server has no `create_upload_link` tool, skip the uploads, list the context files and screenshots for the user, and give them the project link (`<platform>/translation/projects/<project_id>`) to add them in the platform.
 
-- **Context files.** Upload every path in `project.json`'s `context_files` except `screenshots`, up to 25 MB each and 20 per request, with a `kind: "context_files"` link. A file's name on the platform is its path from the project root, so a `document` source's `ref` still points at it: send each file as a part named `file` whose filename is that path (e.g. `docs/lore.md`, not just `lore.md`). Re-uploading replaces changed files and leaves the rest. Ask first if a file looks private and isn't translation context (credentials, contracts, personal data); leave it out.
-- **Screenshots.** For the screenshots linked in 1.2b, write `screenshots_manifest.json` in the project root: `{"manifestVersion": 1, "runId": "repo", "game": "<project name>", "screenshots": [{"file": "<path from the project root>", "stringKeys": ["<externalKey>", "..."]}]}`, then, with a `kind: "screenshots"` link, send a text field named `manifest` holding the manifest's JSON, and one file part per image, named by its `file` path, folders and extension included. PNG, JPEG or WebP only, up to 10 MB each. Put the answer's `coverage.ratio` in `project.json` as `screenshot_coverage`. People can add and map more in the platform.
+- **Context files.** Every agreed path in `project.json`'s `context_files` except `screenshots`; by link, up to 25 MB each and 20 per request, with a `kind: "context_files"` link. A file's name on the platform is its path from the project root, so a `document` source's `ref` still points at it: use that path as `name`, or by link send each file as a part named `file` whose filename is that path (e.g. `docs/lore.md`, not just `lore.md`). Re-uploading replaces changed files and leaves the rest.
+- **Screenshots.** For the agreed screenshots linked in 1.2b, write `screenshots_manifest.json` in the project root: `{"manifestVersion": 1, "runId": "repo", "game": "<project name>", "screenshots": [{"file": "<path from the project root>", "stringKeys": ["<externalKey>", "..."]}]}`, then, with a `kind: "screenshots"` link, send a text field named `manifest` holding the manifest's JSON, and one file part per image, named by its `file` path, folders and extension included. PNG, JPEG or WebP only, up to 10 MB each. Put the answer's `coverage.ratio` in `project.json` as `screenshot_coverage`. People can add and map more in the platform.
 
 Report what was stored in 1.5. A failed upload never blocks the pipeline: report it and go on.
 

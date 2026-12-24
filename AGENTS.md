@@ -110,7 +110,7 @@ Most agents only load MCP servers at startup. If the `algebras` tools still aren
 
 ## Step 3 — Load the workflow
 
-The workflow is the file `<RAW>/WORKFLOW.md` plus the files it points to. Read them directly from the raw URLs — you don't need to copy them into the user's project. If the project already has them (e.g. after the installer or the plugin's setup ran), use the local copies.
+The workflow is the file `<RAW>/WORKFLOW.md` plus the files it points to. Read them directly from the raw URLs — you don't need to copy them into the user's project. If the project already has them (e.g. after the installer ran), use the local copies.
 
 | File | What it is |
 |---|---|
@@ -124,7 +124,7 @@ The workflow is the file `<RAW>/WORKFLOW.md` plus the files it points to. Read t
 | `<RAW>/skills/glossary-dedupe/SKILL.md` | Optional glossary cleanup. |
 | `<RAW>/COMMON_MISTAKES.md` | Error taxonomy from real-world LQA. |
 
-When a workflow file mentions a local path like `skills/glossary/SKILL.md`, `PROJECT_TYPES.md` or `CONTEXT_REQUIREMENTS.md` that doesn't exist in the project, read `<RAW>/<that path>` instead. This also applies where a skill says to stop and run `setup` because such a file is missing.
+When a workflow file mentions a local path like `skills/glossary/SKILL.md`, `PROJECT_TYPES.md` or `CONTEXT_REQUIREMENTS.md` that doesn't exist in the project, read `<RAW>/<that path>` instead. This also applies where a skill says to stop because such a file is missing.
 
 The read-back (onboard 1.6) and run-report (translate 3.5) checks can use `context-readback.mjs` and `run-report.mjs` if they are in the project's `tools/`. They are in this repository's [`tools/`](tools/) folder, and the installer in Step 2 copies them. Ask the user before downloading them; without them, do the checks yourself as the skills describe.
 
@@ -143,6 +143,8 @@ Read the `Project type:` line from the prompt and use that flow from `PROJECT_TY
 | `general` | Anything else | Detected from the project, per file |
 
 If no type is given, onboarding infers it from the strings and falls back to `general`. The type is recorded in `project.json` during onboarding — don't ask the user to choose it again.
+
+If the prompt has a `Platform upload: all|strings` line, it answers onboarding's question about what may be sent to the Algebras platform; otherwise onboarding lists the strings, context, files and screenshots and waits for the user's yes.
 
 If the prompt has a `Fluency: none|isolated|context|both` line, onboarding uses it; otherwise onboarding asks once which fluency checks to run.
 

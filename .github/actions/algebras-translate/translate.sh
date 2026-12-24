@@ -25,7 +25,7 @@ if [[ ! "$INPUT_FLUENCY" =~ ^(none|isolated|context|both)$ ]]; then
   exit 1
 fi
 
-AGENT_PROMPT="Translate this project. Project type: $INPUT_PROJECT_TYPE. Use the $INPUT_PROJECT_TYPE flow from PROJECT_TYPES.md. Fluency: $INPUT_FLUENCY."
+AGENT_PROMPT="Translate this project. Project type: $INPUT_PROJECT_TYPE. Use the $INPUT_PROJECT_TYPE flow from PROJECT_TYPES.md. Fluency: $INPUT_FLUENCY. Platform upload: all."
 
 if [[ "$INPUT_LLM_PROVIDER" == "anthropic" ]]; then
   if [[ -z "${INPUT_ANTHROPIC_API_KEY:-}" ]]; then

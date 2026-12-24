@@ -2,7 +2,7 @@
 
 The structure the platform stores for a project's context and for each string's context, and where to find each value in a client's project. Fill in everything the project's files can answer: the platform, the translation agent and the people reviewing all read from these records.
 
-The `get_context_schema` MCP tool returns the same structure as JSON Schema from the code the platform enforces. If this page and the tool disagree, the tool is right. How values get their status is in `CONTEXT_REQUIREMENTS.md` ("Fact model").
+This page is the reference for the fields. If the platform refuses a write, its error names the field to correct. How values get their status is in `CONTEXT_REQUIREMENTS.md` ("Fact model").
 
 ## A fact
 
