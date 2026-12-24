@@ -2,9 +2,11 @@
 
 Localize a project with [Algebras](https://platform.algebras.ai): the agent finds the translation files, collects context, builds a glossary with you, translates through the Algebras MCP server, and checks the result for terminology and fluency.
 
-## Getting started
+## Using it
 
-Add the plugin from the Claude plugin directory. Create an API key at https://platform.algebras.ai/translation/agent and enter it when Claude Code asks for it. Then open your project, run `/algebras-agent:setup`, and say "Translate this project."
+Open the project you want to localize and say "Translate this project." To check the connection first, use the `setup` skill.
+
+You need an Algebras account and an API key from the [Agent page](https://platform.algebras.ai/translation/agent).
 
 ## Skills
 

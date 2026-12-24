@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.8 (Codex plugin 1.0.6)
+
+- The plugin's README says how to use the plugin, not how to add it. Those
+  steps are in the repository's README.
+
 ## 0.0.7 (Codex plugin 1.0.5)
 
 - The plugin's text has no shell commands, command options, variables or names
