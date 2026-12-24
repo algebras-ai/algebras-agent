@@ -124,7 +124,9 @@ The workflow is the file `<RAW>/WORKFLOW.md` plus the files it points to. Read t
 | `<RAW>/skills/glossary-dedupe/SKILL.md` | Optional glossary cleanup. |
 | `<RAW>/COMMON_MISTAKES.md` | Error taxonomy from real-world LQA. |
 
-When a workflow file mentions a local path like `skills/glossary/SKILL.md`, `PROJECT_TYPES.md` or `CONTEXT_REQUIREMENTS.md` that doesn't exist in the project, read `<RAW>/<that path>` instead.
+When a workflow file mentions a local path like `skills/glossary/SKILL.md`, `PROJECT_TYPES.md` or `CONTEXT_REQUIREMENTS.md` that doesn't exist in the project, read `<RAW>/<that path>` instead. This also applies where a skill says to stop and run `setup` because such a file is missing.
+
+The read-back (onboard 1.6) and run-report (translate 3.5) checks can use `context-readback.mjs` and `run-report.mjs` if they are in the project's `tools/`. They are in this repository's [`tools/`](tools/) folder, and the installer in Step 2 copies them. Ask the user before downloading them; without them, do the checks yourself as the skills describe.
 
 If you're running with the `algebras-agent` plugin installed (Claude Code, Codex), invoke the skills instead (`algebras-agent:onboard`, ...).
 
