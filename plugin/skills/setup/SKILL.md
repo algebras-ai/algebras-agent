@@ -29,7 +29,7 @@ Copy from `PLUGIN_ROOT`, skipping any file the project already has:
 
 Report which files were copied and which were skipped (already existed).
 
-The check scripts (`run-report.mjs`, `context-readback.mjs`) aren't part of the plugin. The phases that use them say where to get them.
+The plugin has no scripts, and setup adds none. Where a phase can use a check script the project already has, it also says how to do the same check without it.
 
 ## Step 2 — Check the MCP connection
 
@@ -48,7 +48,7 @@ Check that the server works by calling its `list_glossaries` tool.
 
 Check the same way, with `list_glossaries`. If the `algebras` tools aren't available, tell the user to connect them, then stop:
 
-> Create an API key at https://platform.algebras.ai/translation/agent. Then either run `curl -fsSL https://platform.algebras.ai/install | bash -s -- --agent codex` from the project root, or add this block to `~/.codex/config.toml` yourself, replacing `YOUR_API_KEY` with the key:
+> Create an API key at https://platform.algebras.ai/translation/agent. Then add this block to `~/.codex/config.toml`, replacing `YOUR_API_KEY` with the key (other ways to connect are in the Codex section of https://github.com/algebras-ai/algebras-agent#codex):
 >
 > ```toml
 > [mcp_servers.algebras]
