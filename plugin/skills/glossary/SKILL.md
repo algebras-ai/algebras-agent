@@ -110,7 +110,7 @@ Push all accepted rows from this session in one `bulk_create_glossary_terms` cal
 
 New terms are candidates. Translation prompts and the glossary counter (`count_glossary_terms`) use approved terms only, so a term counts once it is approved. A term's status covers all its languages: `candidate`, `approved` or `not_a_term`.
 
-Call `list_glossary_terms` with `status: "candidate"` — this covers the terms just created and candidates left from earlier sessions or from translate 3.5 — and show them as a table:
+Call `list_glossary_terms` with `status: "candidate"` and read every page (`limit` up to 100) before changing any status, since a status change shifts the later pages. This covers the terms just created and candidates left from earlier sessions or from translate 3.5. Show them as a table:
 
 > | # | Source term | Type | [de] | [fr] | Created |
 > |---|---|---|---|---|---|
@@ -119,9 +119,9 @@ Call `list_glossary_terms` with `status: "candidate"` — this covers the terms 
 >
 > **Actions**: Approve all / Approve rows (list the numbers) / Mark a row not a term / Keep as candidate
 
-Never approve a term the user hasn't approved in this table, and don't offer a low-confidence term until it's resolved. For each row the user approves, call `set_glossary_term_status` with `glossaryId`, the term's `termId` and `status: "approved"`; for a row they reject, `status: "not_a_term"`. The platform records the approval against the API key. The user can also approve terms on the glossary page in the Algebras platform UI.
+Never approve a term the user hasn't approved in this table, and don't offer a low-confidence term until it's resolved. Send all the rows the user approves in one `set_glossary_term_status` call: `glossaryId`, `termIds` (up to 500 per call; split a longer list) and `status: "approved"`. Send the rows they reject in a second call with `status: "not_a_term"`. A row they keep as a candidate needs no call. Each call returns `updated`, `unchanged` (already in that status) and `notFound`: report the `notFound` ids to the user, and don't retry them blindly. The platform records the approval against the API key. The user can also approve terms on the glossary page in the Algebras platform UI.
 
-Editing an approved term's texts, gender or variants with `update_glossary_term` (e.g. adding a variant or an inflected form) moves it back to `candidate`; changing only its `type` doesn't. After the user confirms the edit, approve it again with `set_glossary_term_status`.
+Editing an approved term's texts, gender or variants with `update_glossary_term` (e.g. adding a variant or an inflected form) moves it back to `candidate`; changing only its `type` doesn't. After the user confirms the edits, approve all the edited terms again in one `set_glossary_term_status` call.
 
 Report how many terms are approved and how many are still candidates. Candidates left at this point are `glossary-candidate`s in translate: consistency hints, never locks.
 

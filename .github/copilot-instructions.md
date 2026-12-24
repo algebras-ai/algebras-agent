@@ -203,9 +203,9 @@ Call `list_glossary_terms` with `status: "candidate"` and read every page (`limi
 >
 > **Actions**: Approve all / Approve rows (list the numbers) / Mark a row not a term / Keep as candidate
 
-Never approve a term the user hasn't approved in this table, and don't offer a low-confidence term until it's resolved. For each row the user approves, call `set_glossary_term_status` with `glossaryId`, the term's `termId` and `status: "approved"`; for a row they reject, `status: "not_a_term"`. A row they keep as a candidate needs no call. The user can also approve terms on the glossary page in the Algebras platform UI.
+Never approve a term the user hasn't approved in this table, and don't offer a low-confidence term until it's resolved. Send all the rows the user approves in one `set_glossary_term_status` call: `glossaryId`, `termIds` (up to 500 per call; split a longer list) and `status: "approved"`. Send the rows they reject in a second call with `status: "not_a_term"`. A row they keep as a candidate needs no call. Each call returns `updated`, `unchanged` (already in that status) and `notFound`: report the `notFound` ids to the user, and don't retry them blindly. The user can also approve terms on the glossary page in the Algebras platform UI.
 
-Editing an approved term's texts, gender or variants with `update_glossary_term` (e.g. adding a variant) moves it back to `candidate`; changing only its `type` or `caseSensitivity` doesn't. After the user confirms the edit, approve it again with `set_glossary_term_status`.
+Editing an approved term's texts, gender or variants with `update_glossary_term` (e.g. adding a variant) moves it back to `candidate`; changing only its `type` or `caseSensitivity` doesn't. After the user confirms the edits, approve all the edited terms again in one `set_glossary_term_status` call.
 
 Report how many terms are approved and how many are still candidates. Candidates left at this point are `glossary-candidate`s in Phase 3: consistency hints, never locks.
 
@@ -295,7 +295,7 @@ Generate a reusable `tools/fluency_ctx.py` (built on the parser; generic) for st
 
 ### 3.5 Push new glossary terms
 
-Run once, after the last batch of the session. Show the `status: "local"` lines of `tools/glossary_candidates.jsonl` as a table (term, translation, language, evidence, strings). Create the rows the user accepts as glossary terms (term shape in 2.5; one term per source term, with all its languages), and mark each line `pushed` with the returned `termId`; mark rejected rows `rejected`. Pushed terms start as candidates, so run 2.6's approval table on them and approve only the rows the user approves there. Approved terms count from the next batch or session; this session's written strings stay as they are.
+Run once, after the last batch of the session. Show the `status: "local"` lines of `tools/glossary_candidates.jsonl` as a table (term, translation, language, evidence, strings). Create the rows the user accepts as glossary terms (term shape in 2.5; one term per source term, with all its languages), and mark each line `pushed` with the returned `termId`; mark rejected rows `rejected`. Pushed terms start as candidates, so run 2.6's approval table on them and approve only the rows the user approves there, in one `termIds` call. Approved terms count from the next batch or session; this session's written strings stay as they are.
 
 ---
 
@@ -375,7 +375,7 @@ When the user is done with this run and the work is on a git branch (3.0; skip i
 ### Glossary
 
 - Glossaries live on the Algebras platform, not as local files. Create, read, update, and delete terms through the `algebras` MCP server's glossary tools (`create_glossary_term`, `list_glossary_terms`, `update_glossary_term`, `delete_glossary_term`, `set_glossary_term_status`, etc.), and keep the working glossary's id in `project.json`'s `glossary_id`.
-- New terms are candidates, and editing an approved term's texts, gender or variants makes it a candidate again. Approve a term with `set_glossary_term_status` only after the user approves it in a table in chat (2.6). Translation and QA use approved terms only, and only approved terms are locks.
+- New terms are candidates, and editing an approved term's texts, gender or variants makes it a candidate again. Approve a term with `set_glossary_term_status` only after the user approves it in a table in chat (2.6), and send all approved rows in one call (`termIds`, up to 500). Translation and QA use approved terms only, and only approved terms are locks.
 - Terms found while translating go to a local candidate list and are pushed once, after all batches (3.5).
 - Record grammatical gender in a definition's `gender` and other approved forms in its `variants`.
 - Add valid inflected forms as their own term definitions when QA flags a correct translation.

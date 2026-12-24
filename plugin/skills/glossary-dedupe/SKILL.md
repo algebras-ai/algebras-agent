@@ -50,7 +50,7 @@ Apply only user-approved merges. For any conflict resolution, record the decisio
 
 ## D.4 Apply merges via the API
 
-For each approved merge: call `update_glossary_term` on the surviving `GlossaryTerm` with the union of both entries' `definitions` (the approved rendering per language, its `gender`, and the union of both entries' `variants`) and the `type` the user chose, then `delete_glossary_term` on the redundant entry. Changing the definitions moves an approved survivor back to `candidate`. If either entry was approved, ask the user whether to approve the merged term, and if they agree, call `set_glossary_term_status` with `status: "approved"`. There is no separate re-validation step — re-run `list_glossary_terms` afterward if you want to confirm the merge landed.
+For each approved merge: call `update_glossary_term` on the surviving `GlossaryTerm` with the union of both entries' `definitions` (the approved rendering per language, its `gender`, and the union of both entries' `variants`) and the `type` the user chose, then `delete_glossary_term` on the redundant entry. Changing the definitions moves an approved survivor back to `candidate`. After all merges, list the merged terms where either entry was approved and ask the user which to approve. Send the ones they approve in one `set_glossary_term_status` call: `glossaryId`, the surviving terms' `termIds` (up to 500 per call; split a longer list) and `status: "approved"`. Report any `notFound` ids it returns to the user, and don't retry them blindly. There is no separate re-validation step — re-run `list_glossary_terms` afterward if you want to confirm the merge landed.
 
 ## Next
 
