@@ -1,12 +1,14 @@
 {
   "name": "algebras-agent",
   "description": "AI translation workflow — automated QA and fluency scoring via Algebras",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "author": {
     "name": "Algebras",
     "email": "support@algebras.ai"
   },
   "homepage": "https://platform.algebras.ai",
+  "privacyPolicyUrl": "https://platform.algebras.ai/content/privacy",
+  "icon": "./.claude-plugin/icon.png",
   "license": "MIT",
   "userConfig": {
     "algebras_api_key": {

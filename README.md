@@ -131,7 +131,7 @@ Restart Codex when prompted. You can verify the Algebras MCP server from:
 /mcp
 ```
 
-The Codex plugin doesn't hold your API key. If `/mcp` doesn't list `algebras`, `$setup` tells you how to connect it: run the installer below with `--agent codex`, or add the `[mcp_servers.algebras]` block from [AGENTS.md](AGENTS.md) to `~/.codex/config.toml` with your key.
+The Codex plugin doesn't hold your API key. If `/mcp` doesn't list `algebras`, add the `[mcp_servers.algebras]` block that `$setup` shows (also in [AGENTS.md](AGENTS.md)) to `~/.codex/config.toml` with your key, or run the installer below with `--agent codex`.
 
 ### Cursor / Windsurf / Codex fallback
 
