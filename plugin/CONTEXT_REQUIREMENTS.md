@@ -77,7 +77,7 @@ A dialogue export with speaker and addressee columns usually resolves the larges
 The agent links a screenshot to a string in this order:
 
 1. A table column that holds a link, a file name, or an image for that string key or row.
-2. A file whose name matches the string key or row, such as `MENU_START.png`, `334.jpg`, or `row_334.png`.
+2. A file whose name matches the string key or row: for example, an image named `MENU_START`, `334` or `row_334`, whatever its extension.
 3. A capture runner spec the agent can write when the client has a playable build: Playwright for a browser build, PyAutoGUI for a desktop build, or Appium for a mobile build. The agent writes the spec only; it does not run the capture unless the user explicitly allows it.
 
 If none of the three is available, the agent skips screenshots and reports screenshot coverage as 0%.

@@ -185,7 +185,7 @@ The agent onboards your project, builds a glossary, translates, and runs QA, ask
 | `tools/platform-sync.mjs`, `tools/upload-*.mjs` | Platform polling and context-file/screenshot uploads for setups outside the Claude Code plugin (they read `ALGEBRAS_API_KEY` from the environment or `.env`) |
 | `capture/` | Screenshot capture (Python) |
 
-`plugin/` is the Claude Code / Codex plugin. It holds only Markdown, JSON and the icon: no scripts and no hooks. `install.sh` copies the scripts from `tools/` into a project's `tools/`.
+`plugin/` is the Claude Code / Codex plugin. It holds only Markdown and JSON: no images, no scripts and no hooks. `install.sh` copies the scripts from `tools/` into a project's `tools/`.
 
 [`AGENTS.md`](AGENTS.md) at the repository root is the entry point for agents that follow this repo's URL without installing anything.
 
